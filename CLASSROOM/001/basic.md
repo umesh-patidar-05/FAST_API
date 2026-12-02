@@ -112,3 +112,30 @@ This guide explains the step-by-step process of setting up and running a **FastA
 | **3** | `python -m pip install fastapi uvicorn` | Bring tools into the room | Installs the FastAPI framework and Uvicorn server locally. |
 | **4** | `app = FastAPI()` *(in `main.py`)* | Set up the workbench | Initializes the FastAPI application instance. |
 | **5** | `python -m uvicorn main:app --reload` | Start the work | Launches the live server with auto-reload enabled for development. |
+
+
+
+
+# Pydantic
+
+## What is Pydantic?
+
+Pydantic is a Python library used for **data validation and data parsing**.
+
+It is commonly used with **FastAPI** to validate request data.
+
+---
+
+# Pydantic Installation
+
+## Install Pydantic
+
+```bash
+python -m pip install pydantic
+```
+
+
+## Show Pydantic Details
+
+```bash
+pip show pydantic
