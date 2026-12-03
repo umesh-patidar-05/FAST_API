@@ -18,6 +18,8 @@ This guide explains the step-by-step process of setting up and running a **FastA
 3. Install required packages
           ↓
    python -m pip install fastapi uvicorn
+   
+   pip install uvicorn fastapi pydantic sqlalchemy pymysql
 
 4. Write FastAPI code in main.py
           ↓
