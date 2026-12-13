@@ -1,5 +1,8 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, Query
 from sqlalchemy.orm import Session
+
+from sqlalchemy import func
+import math
 
 from database import get_db
 
@@ -303,4 +306,66 @@ def transefer_department(emp_id: int, new_dept_id : int, db:Session= Depends(get
 
 
 #  Calculate Total Number of Employees in a Department
+@router.get("/total/{dept_id}",status_code=status.HTTP_200_OK)
+def total_emp_in_department(dept_id: int, db:Session = Depends(get_db)):
+    dept = db.query(Department).filter(Department.department_id == dept_id).first()
+    if dept is None:
+        raise InvalidDepartmentException(dept_id)    
+    total = db.query(Employee).filter(Employee.department_id == dept_id).all()
+    return {
+        "department_id": dept_id,
+        "department_name": dept.department_name,
+        "total_employees": len(total)
+    }
 
+
+
+
+# Calculate Average Salary of Employees Department-Wise
+@router.get("/average/{dept_id}",status_code=status.HTTP_200_OK)
+def average_sal_by_dept(dept_id: int, db:Session = Depends(get_db)):
+    dept = db.query(Department).filter(Department.department_id == dept_id).first()
+    if dept is None:
+        raise InvalidDepartmentException(dept_id)  
+    average = db.query(
+    func.avg(Employee.salary)).filter(Employee.department_id == dept_id).scalar()
+    return {
+        "department_id": dept_id,
+    "department_name": dept.department_name,
+    "average_salary": average
+}
+    
+
+
+
+# Implement Pagination for Employee Records
+@router.get("/pagination", status_code=status.HTTP_200_OK)
+def employee_pagination(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=5, ge=1),
+    # Query() is used to define and validate query parameters.
+    # default=1 means first page will be selected by default.
+    # ge=1 means page value must be greater than or equal to 1.
+    db: Session = Depends(get_db)
+):
+    # Total number of employees
+    total_employees = db.query(Employee).count()
+
+    # Calculate total available pages
+    total_pages = math.ceil(total_employees / limit)
+
+    # Calculate records to skip
+    offset = (page - 1) * limit
+
+    # Retrieve employees for the requested page
+    employees = db.query(Employee).order_by(
+        Employee.employee_id.asc()
+    ).offset(offset).limit(limit).all()
+
+    return {
+        "page": page,
+        "limit": limit,
+        "total_employees": total_employees,
+        "total_pages": total_pages,
+        "employees": employees
+    }
