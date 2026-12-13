@@ -15,7 +15,8 @@ from schemas.employee_schema import (
 from exceptions import (
     EmployeeNotFoundException,
     InvalidEmployeeDataException,
-    InvalidDepartmentException
+    InvalidDepartmentException,
+    DepartmentNotFoundException
 )
 
 
@@ -95,7 +96,7 @@ def get_all_employees(
 # =======================================
 
 @router.get(
-    "/{employee_id}",
+    "/all/{employee_id}",
     status_code=status.HTTP_200_OK,
     response_model=EmployeeResponse
 )
@@ -195,3 +196,111 @@ def delete_employee(
     return {
         "message": "Employee deleted successfully"
     }
+
+
+
+
+
+
+# Retrieve All Employees Belonging to a Particular Department
+@router.get("/department/{dept_id}", status_code=status.HTTP_200_OK)
+def emp_in_dept(dept_id: int,
+    db: Session = Depends(get_db)):
+    dept_exist = db.query(Department).filter(Department.department_id == dept_id).first()
+    if dept_exist is None:
+        raise DepartmentNotFoundException(dept_id)
+    
+    employees = db.query(Employee).filter(
+            Employee.department_id == dept_id
+        ).all()
+    return employees
+
+
+
+
+
+#  Search Employees by Name
+@router.get("/ename", status_code  = status.HTTP_200_OK)
+def emp_by_name(name: str,
+    db:Session = Depends(get_db)):
+    employees = db.query(Employee).filter(Employee.employee_name.ilike(f"%{name}%") ).all()
+    return employees
+
+
+
+
+
+#  Retrieve Employees Within a Given Salary Range
+@router.get("/salary", status_code= status.HTTP_200_OK)
+def salary_between(minimum: float, maximum : float,db:Session = Depends(get_db)):
+    if minimum < 0 or maximum < 0 or maximum < minimum:
+        raise InvalidEmployeeDataException("invalid salary range plz check it")
+    employees = db.query(Employee).filter(Employee.salary.between(minimum, maximum)).all()
+    return employees
+
+
+
+
+
+# Find the Highest-Paid Employee in the Organization
+
+@router.get("/highest", status_code=status.HTTP_200_OK)
+def highest_salary_employee(db: Session = Depends(get_db)):
+    high_emp = db.query(Employee).order_by(Employee.salary.desc()).first()
+    if high_emp is None:
+        raise InvalidEmployeeDataException("No employee records available")
+    return high_emp
+
+
+
+
+# Retrieve Employees in Descending Order of Salary
+@router.get("/descending", status_code=status.HTTP_200_OK)
+def highest_salary_employee(db: Session = Depends(get_db)):
+    emps_desc_salary = db.query(Employee).order_by(Employee.salary.desc()).all()
+    return emps_desc_salary
+
+
+
+
+# Update Only the Salary of an Employee
+@router.patch("/updatesal/{emp_id}", status_code = status.HTTP_200_OK)
+def update_salary(emp_id: int, new_salary : float, db:Session = Depends(get_db)):
+    valid_emp = db.query(Employee).filter(Employee.employee_id == emp_id).first()
+    if valid_emp is None:
+        raise EmployeeNotFoundException(emp_id)
+    if new_salary <= 0:
+        raise InvalidEmployeeDataException("Salary is zero or negative. invalid...")
+    valid_emp.salary = new_salary
+    db.commit()
+    db.refresh(valid_emp)
+    return valid_emp
+
+
+
+
+# Transfer an Employee from One Department to Another
+@router.patch("/transferdept/{emp_id}", status_code=status.HTTP_200_OK)
+def transefer_department(emp_id: int, new_dept_id : int, db:Session= Depends(get_db)):
+    emp = db.query(Employee).filter(Employee.employee_id == emp_id).first()
+    if emp is None:
+        raise EmployeeNotFoundException(emp_id)
+    dept = db.query(Department).filter(Department.department_id == new_dept_id).first()
+    if dept is None:
+        raise InvalidDepartmentException(new_dept_id)
+    old_id = emp.department_id
+    emp.department_id = new_dept_id
+    db.commit()
+    db.refresh(emp)
+    return {
+        "message": "Employee transferred successfully",
+    "employee_id": emp.employee_id,
+    "old_department_id": old_id,
+    "new_department_id": emp.department_id
+    }
+
+
+
+
+#  Calculate Total Number of Employees in a Department
+
