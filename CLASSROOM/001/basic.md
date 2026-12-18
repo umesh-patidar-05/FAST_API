@@ -21,7 +21,7 @@ This guide explains the step-by-step process of setting up and running a **FastA
    
    pip install uvicorn fastapi pydantic sqlalchemy pymysql
 
-   python -m pip install 'Python-jose[cryptography]'
+   python -m pip install Python-jose[cryptography]
 
 4. Write FastAPI code in main.py
           ↓
